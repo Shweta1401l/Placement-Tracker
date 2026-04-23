@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PlacementTracker</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+        :root {
+            --bg:#080a10; --surface:#0d0f17; --card:#111420; --border:#1c1f2e;
+            --accent:#7c6ffe; --accent2:#ff6b9d; --green:#22d3a5;
+            --yellow:#f5c842; --red:#ff6b9d; --blue:#38bdf8;
+            --text:#eef0f7; --muted:#4a5170; --subtle:#7a84a8;
+        }
+        body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; display:flex; }
+
+        /* Sidebar */
+        .sidebar { width:240px; min-height:100vh; background:var(--surface); border-right:1px solid var(--border); display:flex; flex-direction:column; padding:24px 16px; position:sticky; top:0; height:100vh; flex-shrink:0; }
+        .sidebar-logo { font-family:'Syne',sans-serif; font-size:1.15rem; font-weight:800; background:linear-gradient(135deg,var(--accent),var(--accent2)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; padding:8px 12px; margin-bottom:28px; }
+        .nav-group-title { font-size:.67rem; font-weight:600; text-transform:uppercase; letter-spacing:1.2px; color:var(--muted); padding:0 12px; margin-bottom:6px; }
+        .nav-item { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:10px; font-size:.875rem; font-weight:500; color:var(--subtle); text-decoration:none; transition:all .15s; margin-bottom:2px; }
+        .nav-item:hover { background:rgba(124,111,254,.08); color:var(--text); }
+        .nav-item.active { background:rgba(124,111,254,.15); color:var(--accent); }
+        .nav-item .icon { font-size:1rem; width:20px; text-align:center; }
+        .sidebar-spacer { flex:1; }
+        .sidebar-user { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:12px; }
+        .sidebar-user-name { font-size:.85rem; font-weight:600; margin-bottom:2px; }
+        .sidebar-user-role { font-size:.72rem; color:var(--muted); margin-bottom:10px; }
+        .logout-link { display:block; font-size:.78rem; color:var(--muted); text-decoration:none; padding:6px 8px; border-radius:7px; text-align:center; border:1px solid var(--border); transition:all .15s; }
+        .logout-link:hover { color:var(--red); border-color:var(--red); }
+
+        /* Main */
+        .main { flex:1; padding:36px 40px; overflow-y:auto; }
+        .page-title { font-family:'Syne',sans-serif; font-size:1.8rem; font-weight:800; }
+        .page-sub { color:var(--subtle); font-size:.88rem; margin-top:4px; margin-bottom:24px; }
+
+        /* Notification banner */
+        .notif-banner { background:rgba(245,200,66,.07); border:1px solid rgba(245,200,66,.25); border-radius:12px; padding:14px 20px; margin-bottom:20px; display:flex; align-items:center; gap:12px; }
+        .notif-icon  { font-size:1.2rem; }
+        .notif-text  { font-size:.84rem; color:var(--subtle); }
+        .notif-text strong { color:var(--yellow); }
+
+        /* Stats */
+        .stats-row { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:24px; }
+        .stat-card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:20px; position:relative; overflow:hidden; transition:transform .2s; }
+        .stat-card::after { content:''; position:absolute; top:0; left:0; right:0; height:3px; border-radius:16px 16px 0 0; }
+        .s-purple::after { background:linear-gradient(90deg,var(--accent),#a89fff); }
+        .s-yellow::after { background:linear-gradient(90deg,var(--yellow),#ffd97a); }
+        .s-green::after  { background:linear-gradient(90deg,var(--green),#5ee8c8); }
+        .s-red::after    { background:linear-gradient(90deg,var(--red),#ff99b8); }
+        .stat-card:hover { transform:translateY(-3px); }
+        .stat-value { font-family:'Syne',sans-serif; font-size:2rem; font-weight:800; margin-bottom:4px; }
+        .s-purple .stat-value { color:var(--accent); }
+        .s-yellow .stat-value { color:var(--yellow); }
+        .s-green  .stat-value { color:var(--green); }
+        .s-red    .stat-value { color:var(--red); }
+        .stat-label { font-size:.72rem; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.8px; }
+
+        /* Content cols */
+        .content-cols { display:grid; grid-template-columns:1fr 370px; gap:24px; align-items:start; }
+
+        /* Table */
+        .table-section { background:var(--card); border:1px solid var(--border); border-radius:16px; overflow:hidden; }
+        .table-header { display:flex; justify-content:space-between; align-items:center; padding:18px 20px; border-bottom:1px solid var(--border); }
+        .table-title { font-family:'Syne',sans-serif; font-size:.9rem; font-weight:700; }
+        .count-badge { background:rgba(124,111,254,.15); color:var(--accent); border-radius:20px; padding:2px 10px; font-size:.73rem; font-weight:600; }
+        table { width:100%; border-collapse:collapse; }
+        thead { background:rgba(28,31,46,.7); }
+        th { padding:10px 16px; text-align:left; font-size:.67rem; text-transform:uppercase; letter-spacing:1px; color:var(--muted); font-weight:600; }
+        td { padding:12px 16px; border-top:1px solid var(--border); font-size:.85rem; }
+        tr:hover td { background:rgba(124,111,254,.03); }
+        .badge { display:inline-block; padding:3px 10px; border-radius:20px; font-size:.7rem; font-weight:600; }
+        .badge.applied    { background:rgba(124,111,254,.15); color:var(--accent); }
+        .badge.interview  { background:rgba(245,200,66,.15);  color:var(--yellow); }
+        .badge.selected   { background:rgba(34,211,165,.15);  color:var(--green); }
+        .badge.rejected   { background:rgba(255,107,157,.15); color:var(--red); }
+        .badge.pending    { background:rgba(124,111,254,.15); color:var(--accent); }
+        .badge.inprogress { background:rgba(245,200,66,.15);  color:var(--yellow); }
+        .badge.completed  { background:rgba(34,211,165,.15);  color:var(--green); }
+        .action-btn { padding:4px 10px; border-radius:7px; font-size:.74rem; font-weight:500; border:none; cursor:pointer; text-decoration:none; display:inline-block; transition:all .15s; margin-right:3px; }
+        .btn-delete   { background:rgba(255,107,157,.1); color:var(--red);    border:1px solid rgba(255,107,157,.2); }
+        .btn-delete:hover   { background:var(--red); color:white; }
+        .btn-edit     { background:rgba(56,189,248,.1);  color:var(--blue);   border:1px solid rgba(56,189,248,.2); }
+        .btn-edit:hover     { background:var(--blue); color:#080a10; }
+        .btn-done     { background:rgba(34,211,165,.1);  color:var(--green);  border:1px solid rgba(34,211,165,.2); }
+        .btn-done:hover     { background:var(--green); color:#080a10; }
+        .btn-progress { background:rgba(245,200,66,.1);  color:var(--yellow); border:1px solid rgba(245,200,66,.2); }
+        .btn-progress:hover { background:var(--yellow); color:#080a10; }
+        .empty-state { text-align:center; padding:40px; color:var(--muted); }
+        .empty-icon  { font-size:2.5rem; margin-bottom:10px; }
+
+        /* Form panel */
+        .form-panel { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:24px; }
+        .form-panel.edit-mode { border-color:rgba(56,189,248,.4); }
+        .form-panel-title { font-family:'Syne',sans-serif; font-size:.9rem; font-weight:700; margin-bottom:18px; }
+        .form-group { margin-bottom:13px; }
+        .form-group label { display:block; font-size:.71rem; font-weight:600; color:var(--subtle); text-transform:uppercase; letter-spacing:.9px; margin-bottom:7px; }
+        .form-group input, .form-group select { width:100%; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:10px 13px; color:var(--text); font-family:'Inter',sans-serif; font-size:.875rem; outline:none; transition:border-color .2s,box-shadow .2s; }
+        .form-group input:focus, .form-group select:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(124,111,254,.12); }
+        .form-group input::placeholder { color:var(--muted); }
+        select option { background:#111420; }
+        .form-actions { display:flex; gap:8px; margin-top:16px; }
+        .btn-submit { flex:1; padding:11px; border-radius:10px; border:none; font-family:'Inter',sans-serif; font-weight:600; font-size:.875rem; cursor:pointer; transition:opacity .2s,transform .2s; }
+        .btn-submit:hover { opacity:.9; transform:translateY(-1px); }
+        .btn-submit.purple { background:linear-gradient(135deg,var(--accent),#9c8fff); color:white; }
+        .btn-submit.teal   { background:linear-gradient(135deg,var(--green),#1ab88e); color:#080a10; font-weight:700; }
+        .btn-submit.sky    { background:linear-gradient(135deg,var(--blue),#60d0ff); color:#080a10; font-weight:700; }
+        .btn-cancel { padding:11px 16px; border-radius:10px; border:1px solid var(--border); background:transparent; color:var(--subtle); font-family:'Inter',sans-serif; font-size:.875rem; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; transition:all .15s; }
+
+        /* Progress bar prep */
+        .prog-card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:18px 24px; margin-bottom:20px; }
+        .prog-row  { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+        .prog-title { font-family:'Syne',sans-serif; font-size:.88rem; font-weight:700; }
+        .prog-pct   { font-family:'Syne',sans-serif; font-size:.95rem; font-weight:800; color:var(--green); }
+        .prog-bg    { background:var(--border); border-radius:8px; height:7px; overflow:hidden; }
+        .prog-fill  { height:100%; border-radius:8px; background:linear-gradient(90deg,var(--accent),var(--green)); }
+
+        /* Domain tabs */
+        .domain-section { margin-bottom:20px; }
+        .domain-section-title { font-family:'Syne',sans-serif; font-size:.88rem; font-weight:700; margin-bottom:12px; color:var(--text); }
+        .domain-tabs { display:flex; flex-wrap:wrap; gap:7px; }
+        .domain-tab { padding:7px 14px; border-radius:20px; font-size:.78rem; font-weight:600; text-decoration:none; border:1px solid var(--border); background:transparent; color:var(--subtle); font-family:'Inter',sans-serif; transition:all .15s; cursor:pointer; }
+        .domain-tab:hover  { border-color:var(--accent); color:var(--accent); }
+        .domain-tab.active-tab { background:rgba(124,111,254,.15); color:var(--accent); border-color:var(--accent); }
+
+        /* Load domain form */
+        .load-btn { padding:7px 14px; border-radius:20px; font-size:.78rem; font-weight:600; border:1px dashed var(--border); background:transparent; color:var(--muted); font-family:'Inter',sans-serif; cursor:pointer; transition:all .15s; }
+        .load-btn:hover { border-color:var(--green); color:var(--green); }
+
+        /* Resume section */
+        .resume-section { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:20px; margin-top:20px; }
+        .resume-title { font-family:'Syne',sans-serif; font-size:.88rem; font-weight:700; margin-bottom:14px; }
+        .resume-uploaded { display:flex; align-items:center; gap:12px; padding:12px 14px; background:rgba(34,211,165,.07); border:1px solid rgba(34,211,165,.2); border-radius:10px; }
+        .resume-icon { font-size:1.4rem; }
+        .resume-name { font-size:.85rem; font-weight:500; flex:1; }
+        .resume-upload-form input[type="file"] { display:none; }
+        .upload-label { display:inline-flex; align-items:center; gap:8px; padding:9px 16px; background:rgba(124,111,254,.1); color:var(--accent); border:1px solid rgba(124,111,254,.25); border-radius:10px; font-size:.83rem; font-weight:600; cursor:pointer; transition:all .15s; }
+        .upload-label:hover { background:rgba(124,111,254,.2); }
+        .upload-submit { padding:9px 16px; background:linear-gradient(135deg,var(--accent),#9c8fff); color:white; border:none; border-radius:10px; font-family:'Inter',sans-serif; font-weight:600; font-size:.83rem; cursor:pointer; margin-left:8px; }
+    </style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+    <div class="sidebar-logo">📋 PlacementTracker</div>
+    <div class="nav-group-title">Navigation</div>
+    <a class="nav-item" href="/home"><span class="icon">🏠</span> Dashboard</a>
+    <a class="nav-item" th:classappend="${activePage == 'jobs'} ? 'active'" href="/jobs">
+        <span class="icon">💼</span> Job Applications
+    </a>
+
+    <a class="nav-item" th:classappend="${activePage == 'prep'} ? 'active'" href="/prep">
+        <span class="icon">📚</span> Preparation
+    </a>
+    <a class="nav-item" href="/analytics"><span class="icon">📊</span> Analytics</a>
+    <a class="nav-item" href="/interview"><span class="icon">🧠</span> AI Interview</a>
+    <div class="sidebar-spacer"></div>
+    <div class="sidebar-user">
+        <div class="sidebar-user-name" th:text="${currentUser != null ? currentUser.name : 'User'}">User</div>
+        <div class="sidebar-user-role">Placement Journey</div>
+        <a class="logout-link" href="/logout">Sign out</a>
+    </div>
+
+</aside>
+
+<main class="main">
+
+    <!-- ══════════ JOB APPLICATIONS ══════════ -->
+    <div th:if="${activePage == 'jobs'}">
+
+        <div class="page-title">Job Applications 💼</div>
+        <div class="page-sub">Track every company, every round, every outcome</div>
+
+        <!-- Interview notification -->
+        <div th:if="${upcomingInterviews != null and !upcomingInterviews.isEmpty()}" class="notif-banner">
+            <div class="notif-icon">🔔</div>
+            <div class="notif-text">
+                <strong>Upcoming interviews!</strong>
+                <span th:each="iv, s : ${upcomingInterviews}">
+                    <span th:text="${iv.companyName}"></span> on <span th:text="${iv.interviewDate}"></span>
+                    <span th:if="${!s.last}"> · </span>
+                </span>
+            </div>
+        </div>
+
+        <!-- ══ INTERVIEW REMINDER BAR ══ -->
+        <div th:if="${upcomingInterviews != null and !upcomingInterviews.isEmpty()}"
+             style="margin-bottom:20px">
+
+            <!-- Blinking top bar -->
+            <div style="background:linear-gradient(135deg,rgba(245,200,66,.12),rgba(255,107,157,.08));
+                border:1px solid rgba(245,200,66,.3);
+                border-left:4px solid var(--yellow);
+                border-radius:14px; padding:16px 20px;">
+
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+                    <span style="font-size:1.2rem">🔔</span>
+                    <span style="font-family:'Syne',sans-serif;font-size:.9rem;font-weight:800;color:var(--yellow)">
+                Interview Reminder — Prepare Now!
+            </span>
+                </div>
+
+                <div th:each="iv : ${upcomingInterviews}"
+                     style="display:flex;align-items:center;gap:12px;
+                    padding:10px 14px;background:rgba(0,0,0,.2);
+                    border-radius:10px;margin-bottom:6px">
+                    <span style="font-size:1rem">🏢</span>
+                    <div style="flex:1">
+                        <div style="font-size:.86rem;font-weight:600;color:var(--text)"
+                             th:text="${iv.companyName + ' — ' + iv.role}"></div>
+                        <div style="font-size:.76rem;color:var(--subtle)">
+                            Interview Date:
+                            <strong style="color:var(--yellow)" th:text="${iv.interviewDate}"></strong>
+                        </div>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end">
+                <span style="font-size:.72rem;font-weight:700;padding:3px 10px;
+                             border-radius:20px;background:rgba(245,200,66,.15);
+                             color:var(--yellow)">⏰ Upcoming</span>
+                        <a href="/interview"
+                           style="font-size:.72rem;font-weight:700;padding:3px 10px;
+                          border-radius:20px;background:rgba(124,111,254,.15);
+                          color:var(--accent);text-decoration:none">🧠 Practice →</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-row">
+            <div class="stat-card s-purple">
+                <div class="stat-value" th:text="${jobs != null ? jobs.size() : 0}">0</div>
+                <div class="stat-label">Total Applied</div>
+            </div>
+            <div class="stat-card s-yellow">
+                <div class="stat-value" th:text="${interviewCount != null ? interviewCount : 0}">0</div>
+                <div class="stat-label">Interviews</div>
+            </div>
+            <div class="stat-card s-green">
+                <div class="stat-value" th:text="${selectedCount != null ? selectedCount : 0}">0</div>
+                <div class="stat-label">Offers 🎉</div>
+            </div>
+            <div class="stat-card s-red">
+                <div class="stat-value" th:text="${rejectedCount != null ? rejectedCount : 0}">0</div>
+                <div class="stat-label">Rejected</div>
+            </div>
+        </div>
+
+        <div class="content-cols">
+
+            <!-- Table -->
+            <div>
+                <div class="table-section">
+                    <div class="table-header">
+                        <div class="table-title">All Applications</div>
+                        <span class="count-badge" th:text="${(jobs != null ? jobs.size() : 0) + ' total'}">0</span>
+                    </div>
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>#</th><th>Company</th><th>Role</th><th>Status</th>
+                            <th>Applied</th><th>Interview Date</th><th>Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${jobs == null or jobs.isEmpty()}">
+                            <td colspan="7">
+                                <div class="empty-state">
+                                    <div class="empty-icon">📭</div>
+                                    <p>No applications yet!</p>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr th:each="job, i : ${jobs}">
+                            <td style="color:var(--muted)" th:text="${i.count}"></td>
+                            <td><strong th:text="${job.companyName}"></strong></td>
+                            <td style="color:var(--subtle)" th:text="${job.role}"></td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="${job.status != null ? job.status.toLowerCase() : ''}"
+                                      th:text="${job.status}"></span>
+                            </td>
+                            <td style="color:var(--muted);font-size:.8rem" th:text="${job.appliedDate}"></td>
+                            <td style="color:var(--yellow);font-size:.8rem"
+                                th:text="${job.interviewDate != null and !job.interviewDate.isEmpty() ? job.interviewDate : '—'}"></td>
+                            <td>
+                                <a class="action-btn btn-edit"
+                                   th:href="@{/jobs/edit/{id}(id=${job.id})}">✏ Edit</a>
+                                <a class="action-btn btn-delete"
+                                   th:href="@{/jobs/delete/{id}(id=${job.id})}"
+                                   onclick="return confirm('Delete?')">✕</a>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Resume Section -->
+                <div class="resume-section">
+                    <div class="resume-title">📄 My Resume</div>
+
+                    <div th:if="${currentUser != null and currentUser.resumePath != null and !currentUser.resumePath.isEmpty()}"
+                         class="resume-uploaded">
+                        <div class="resume-icon">📄</div>
+                        <div class="resume-name">Resume uploaded ✓</div>
+                        <a href="/jobs/resume/view" target="_blank"
+                           style="color:var(--green);font-size:.8rem;font-weight:600;text-decoration:none">View</a>
+                        <a href="/jobs/resume/delete"
+                           style="color:var(--red);font-size:.8rem;font-weight:600;text-decoration:none;margin-left:12px"
+                           onclick="return confirm('Delete resume?')">Delete</a>
+                    </div>
+
+                    <form th:if="${currentUser == null or currentUser.resumePath == null or currentUser.resumePath.isEmpty()}"
+                          class="resume-upload-form"
+                          th:action="@{/jobs/resume/upload}"
+                          method="post" enctype="multipart/form-data">
+                        <label class="upload-label" for="resumeFile">
+                            📎 Choose PDF Resume
+                        </label>
+                        <input type="file" id="resumeFile" name="resumeFile" accept=".pdf"/>
+                        <button type="submit" class="upload-submit">Upload</button>
+                        <div style="font-size:.74rem;color:var(--muted);margin-top:8px">
+                            Only PDF files · Max 5MB
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Add/Edit Form -->
+            <div th:if="${editJob == null}" class="form-panel">
+                <div class="form-panel-title">➕ New Application</div>
+                <form th:action="@{/jobs/add}" method="post">
+                    <div class="form-group">
+                        <label>Company</label>
+                        <input type="text" name="companyName" placeholder="e.g. Google, TCS" required/>
+                    </div>
+                    <div class="form-group">
+                        <label>Role</label>
+                        <input type="text" name="role" placeholder="e.g. SDE, Data Analyst" required/>
+                    </div>
+                    <div class="form-group">
+                        <label>Status</label>
+                        <select name="status">
+                            <option value="Applied">Applied</option>
+                            <option value="Interview">Interview</option>
+                            <option value="Selected">Selected</option>
+                            <option value="Rejected">Rejected</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Applied Date</label>
+                        <input type="date" name="appliedDate" required/>
+                    </div>
+                    <div class="form-group">
+                        <label>Interview Date (if scheduled)</label>
+                        <input type="date" name="interviewDate"/>
+                    </div>
+                    <div class="form-group">
+                        <label>Notes</label>
+                        <input type="text" name="notes" placeholder="e.g. HR round cleared"/>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn-submit purple">Save Application</button>
+                    </div>
+                </form>
+            </div>
+
+            <div th:if="${editJob != null}" class="form-panel edit-mode">
+                <div class="form-panel-title">
+                    ✏️ Editing — <span style="color:var(--blue)" th:text="${editJob.companyName}"></span>
+                </div>
+                <form th:action="@{/jobs/edit/{id}(id=${editJob.id})}" method="post">
+                    <div class="form-group">
+                        <label>Company</label>
+                        <input type="text" name="companyName" th:value="${editJob.companyName}" required/>
+                    </div>
+                    <div class="form-group">
+                        <label>Role</label>
+                        <input type="text" name="role" th:value="${editJob.role}" required/>
+                    </div>
+                    <div class="form-group">
+                        <label>Status</label>
+                        <select name="status">
+                            <option value="Applied"   th:selected="${editJob.status == 'Applied'}">Applied</option>
+                            <option value="Interview" th:selected="${editJob.status == 'Interview'}">Interview</option>
+                            <option value="Selected"  th:selected="${editJob.status == 'Selected'}">Selected</option>
+                            <option value="Rejected"  th:selected="${editJob.status == 'Rejected'}">Rejected</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Applied Date</label>
+                        <input type="date" name="appliedDate" th:value="${editJob.appliedDate}" required/>
+                    </div>
+                    <div class="form-group">
+                        <label>Interview Date</label>
+                        <input type="date" name="interviewDate" th:value="${editJob.interviewDate}"/>
+                    </div>
+                    <div class="form-group">
+                        <label>Notes</label>
+                        <input type="text" name="notes" th:value="${editJob.notes}"/>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn-submit sky">Update</button>
+                        <a href="/jobs" class="btn-cancel">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══════════ PREPARATION ══════════ -->
+    <div th:if="${activePage == 'prep'}">
+
+        <div class="page-title">Preparation Tracker 📚</div>
+        <div class="page-sub">Select a domain to view and track topics</div>
+
+        <!-- Domain Tabs -->
+        <div class="domain-section">
+            <div class="domain-section-title">Choose Domain</div>
+            <div class="domain-tabs">
+                <th:block th:each="d : ${domainList}">
+                    <a class="domain-tab"
+                       th:classappend="${selectedDomain != null and selectedDomain == d} ? 'active-tab'"
+                       th:href="@{/prep(domain=${d})}"
+                       th:text="${d == 'DSA' ? '🧮 DSA' :
+                                  d == 'Data Science' ? '📈 Data Science' :
+                                  d == 'Cloud Computing' ? '☁️ Cloud' :
+                                  d == 'DevOps' ? '⚙️ DevOps' :
+                                  d == 'Java' ? '☕ Java' :
+                                  d == 'Web Development' ? '🌐 Web Dev' :
+                                  d == 'SQL & Databases' ? '🗄️ SQL' :
+                                  d == 'Aptitude' ? '🧠 Aptitude' : d}">DSA</a>
+                </th:block>
+            </div>
+        </div>
+
+        <!-- Load domain button (shown only if topics not loaded yet for this domain) -->
+        <div th:if="${selectedDomain != null and !selectedDomain.isEmpty() and topics.isEmpty()}"
+             style="margin-bottom:20px">
+            <form th:action="@{/prep/load-domain}" method="post" style="display:inline">
+                <input type="hidden" name="domain" th:value="${selectedDomain}"/>
+                <button type="submit" class="load-btn">
+                    ⬇ Auto-load all <span th:text="${selectedDomain}"></span> topics
+                </button>
+            </form>
+        </div>
+
+        <!-- Show message if no domain selected -->
+        <div th:if="${selectedDomain == null or selectedDomain.isEmpty()}"
+             style="background:var(--card);border:1px solid var(--border);border-radius:16px;padding:40px;text-align:center;margin-bottom:20px">
+            <div style="font-size:2rem;margin-bottom:12px">👆</div>
+            <div style="font-family:'Syne',sans-serif;font-weight:700;margin-bottom:6px">Select a domain above</div>
+            <div style="font-size:.85rem;color:var(--muted)">Click on any domain to view and track its topics</div>
+        </div>
+
+        <!-- Stats (only when domain selected) -->
+        <div th:if="${selectedDomain != null and !selectedDomain.isEmpty()}">
+
+            <div th:if="${!topics.isEmpty()}">
+                <div class="prog-card">
+                    <div class="prog-row">
+                        <div class="prog-title" th:text="${selectedDomain + ' Progress'}">Domain Progress</div>
+                        <div class="prog-pct" th:text="${progressPct + '%'}">0%</div>
+                    </div>
+                    <div class="prog-bg">
+                        <div class="prog-fill" th:style="'width:' + ${progressPct} + '%'"></div>
+                    </div>
+                    <div style="display:flex;gap:16px;margin-top:12px;font-size:.78rem;color:var(--muted)">
+                        <span style="color:var(--green)" th:text="${completedCount + ' Completed'}">0 Completed</span>
+                        <span style="color:var(--yellow)" th:text="${inProgressCount + ' In Progress'}">0 In Progress</span>
+                        <span th:text="${pendingCount + ' Pending'}">0 Pending</span>
+                    </div>
+                </div>
+
+                <div class="content-cols">
+                    <!-- Table -->
+                    <div class="table-section">
+                        <div class="table-header">
+                            <div class="table-title" th:text="${selectedDomain + ' Topics'}">Topics</div>
+                            <span class="count-badge" th:text="${topics.size() + ' topics'}">0</span>
+                        </div>
+                        <table>
+                            <thead>
+                            <tr>
+                                <th>#</th><th>Topic</th><th>Status</th><th>Target Date</th><th>Actions</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="topic, i : ${topics}">
+                                <td style="color:var(--muted)" th:text="${i.count}"></td>
+                                <td><strong th:text="${topic.topicName}"></strong></td>
+                                <td>
+                                    <span class="badge"
+                                          th:classappend="${topic.status != null ? topic.status.toLowerCase() : ''}"
+                                          th:text="${topic.status}"></span>
+                                </td>
+                                <td style="color:var(--muted);font-size:.8rem"
+                                    th:text="${topic.targetDate != null and !topic.targetDate.isEmpty() ? topic.targetDate : '—'}"></td>
+                                <td>
+                                    <a class="action-btn btn-progress"
+                                       th:if="${topic.status != 'InProgress' and topic.status != 'Completed'}"
+                                       th:href="@{/prep/inprogress/{id}(id=${topic.id},domain=${selectedDomain})}">▶ Start</a>
+                                    <a class="action-btn btn-done"
+                                       th:if="${topic.status != 'Completed'}"
+                                       th:href="@{/prep/complete/{id}(id=${topic.id},domain=${selectedDomain})}">✓ Done</a>
+                                    <a class="action-btn btn-delete"
+                                       th:href="@{/prep/delete/{id}(id=${topic.id},domain=${selectedDomain})}"
+                                       onclick="return confirm('Delete?')">✕</a>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Add topic form -->
+                    <div class="form-panel">
+                        <div class="form-panel-title">➕ Add Topic Manually</div>
+                        <form th:action="@{/prep/add}" method="post">
+                            <div class="form-group">
+                                <label>Topic Name</label>
+                                <input type="text" name="topicName" placeholder="e.g. Binary Trees" required/>
+                            </div>
+                            <div class="form-group">
+                                <label>Domain</label>
+                                <select name="category">
+                                    <option value="DSA">DSA</option>
+                                    <option value="Data Science">Data Science</option>
+                                    <option value="Cloud Computing">Cloud Computing</option>
+                                    <option value="DevOps">DevOps</option>
+                                    <option value="Java">Java</option>
+                                    <option value="Frontend">Web Development</option>
+                                    <option value="SQL">SQL & Databases</option>
+                                    <option value="Aptitude">Aptitude</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Status</label>
+                                <select name="status">
+                                    <option value="Pending">Pending</option>
+                                    <option value="InProgress">In Progress</option>
+                                    <option value="Completed">Completed</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Target Date</label>
+                                <input type="date" name="targetDate"/>
+                            </div>
+                            <div class="form-group">
+                                <label>Notes</label>
+                                <input type="text" name="notes" placeholder="e.g. Watch Apna College"/>
+                            </div>
+                            <div class="form-actions">
+                                <button type="submit" class="btn-submit teal">Save Topic</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</main>
+</body>
+</html>

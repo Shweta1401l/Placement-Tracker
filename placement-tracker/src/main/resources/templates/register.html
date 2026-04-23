@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Account – PlacementTracker</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+        :root {
+            --bg:      #080a10;
+            --surface: #0f1117;
+            --card:    #141720;
+            --border:  #1e2130;
+            --accent:  #7c6ffe;
+            --accent2: #ff6b9d;
+            --green:   #22d3a5;
+            --text:    #eef0f7;
+            --muted:   #5a6080;
+            --subtle:  #8891b0;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+        body::before, body::after {
+            content: '';
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.1;
+        }
+        body::before {
+            width: 500px; height: 500px;
+            background: var(--green);
+            top: -120px; right: -80px;
+        }
+        body::after {
+            width: 400px; height: 400px;
+            background: var(--accent);
+            bottom: -100px; left: -80px;
+        }
+        .wrapper {
+            width: 100%;
+            max-width: 440px;
+            padding: 24px;
+            position: relative;
+            z-index: 1;
+        }
+        .brand {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+        .brand-logo {
+            font-family: 'Syne', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .brand-sub { color: var(--muted); font-size: 0.83rem; margin-top: 4px; }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 36px;
+            box-shadow: 0 24px 60px rgba(0,0,0,0.5);
+        }
+        .card-title { font-family: 'Syne', sans-serif; font-size: 1.35rem; font-weight: 800; margin-bottom: 6px; }
+        .card-sub { color: var(--subtle); font-size: 0.85rem; margin-bottom: 28px; }
+
+        .alert { padding: 12px 16px; border-radius: 12px; font-size: 0.84rem; margin-bottom: 20px; }
+        .alert-error { background: rgba(255,107,157,0.1); color: #ff6b9d; border: 1px solid rgba(255,107,157,0.2); }
+
+        .field { margin-bottom: 16px; }
+        .field label {
+            display: block;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--subtle);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+        .field input {
+            width: 100%;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 13px 16px;
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            font-size: 0.93rem;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .field input:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(34,211,165,0.12); }
+        .field input::placeholder { color: var(--muted); }
+        .field .hint { font-size: 0.74rem; color: var(--muted); margin-top: 5px; }
+
+        .features {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+        .feature-chip {
+            background: rgba(34,211,165,0.08);
+            color: var(--green);
+            border: 1px solid rgba(34,211,165,0.18);
+            border-radius: 20px;
+            padding: 4px 12px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .btn-primary {
+            width: 100%;
+            background: linear-gradient(135deg, var(--green), #1ab88e);
+            color: #050708;
+            border: none;
+            padding: 14px;
+            border-radius: 12px;
+            font-family: 'Inter', sans-serif;
+            font-weight: 700;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: opacity 0.2s, transform 0.2s;
+            margin-top: 6px;
+        }
+        .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+
+        .footer { text-align: center; margin-top: 24px; font-size: 0.85rem; color: var(--muted); }
+        .footer a { color: var(--accent); text-decoration: none; font-weight: 500; }
+        .footer a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+<div class="wrapper">
+    <div class="brand">
+        <div class="brand-logo">📋 PlacementTracker</div>
+        <div class="brand-sub">Track placements. Stay organized. Get hired.</div>
+    </div>
+
+    <div class="card">
+        <div class="card-title">Create your account 🚀</div>
+        <div class="card-sub">Join thousands of students tracking their placement journey</div>
+
+        <div class="features">
+            <span class="feature-chip">✓ Job Applications</span>
+            <span class="feature-chip">✓ Prep Tracker</span>
+            <span class="feature-chip">✓ Free Forever</span>
+        </div>
+
+        <div th:if="${errorMsg}" class="alert alert-error">⚠️ <span th:text="${errorMsg}"></span></div>
+
+        <form th:action="@{/register}" method="post">
+            <div class="field">
+                <label>Full Name</label>
+                <input type="text" name="name" placeholder="Riya Sharma" required autofocus
+                       th:value="${user != null ? user.name : ''}"/>
+            </div>
+            <div class="field">
+                <label>Email Address</label>
+                <input type="email" name="email" placeholder="you@example.com" required
+                       th:value="${user != null ? user.email : ''}"/>
+            </div>
+            <div class="field">
+                <label>Password</label>
+                <input type="password" name="password" placeholder="Min. 6 characters" required minlength="6"/>
+                <div class="hint">Use at least 6 characters for security.</div>
+            </div>
+            <button type="submit" class="btn-primary">Create Account →</button>
+        </form>
+
+        <div class="footer">
+            Already have an account? <a th:href="@{/login}">Sign in here</a>
+        </div>
+    </div>
+</div>
+</body>
+</html>
